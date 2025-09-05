@@ -14,3 +14,221 @@ User Pass:
 
         USER: rivanmeraki2@gmail.com
         PASS: C1sc0123$$
+
+corebaba
+conf t
+	monitor session 1 source interface fa0/3, fa0/5, fa0/7
+	monitor session 1 destination interface fa0/1
+	end
+
+pantanggal ng span
+conf t
+	no monitor session 1 source interface fa0/3, fa0/5, fa0/7
+	no monitor session 1 destination interface fa0/1, fa0/9
+end
+
+
+!@Cbaba, CUCM, EDGE
+conf t
+	no ip routing
+	ip routing
+end
+
+@cbaba
+conf t
+	router eigrp 1
+	network 10.0.0.0
+end
+
+@cbaba
+conf t
+	router eigrp 100
+	 network 10.12.1.0  0.0.0.255
+	 network 10.12.10.0  0.0.0.255
+	 network 10.12.12.0  0.0.0.255
+	 network 10.12.50.0  0.0.0.255
+	 network 10.12.100.0  0.0.0.255	
+end
+
+
+@CUCM
+conf t
+	router eigrp 100
+	 network 10.12.100.0  0.0.0.255	
+end
+
+--ospf
+@cbaba
+conf t
+	router ospf 1
+	 network 10.12.12.0  0.0.0.255	area 12
+end
+
+@EDGE
+conf t
+	router ospf 1
+	 network 10.12.12.0  0.0.0.255	area 12
+end
+
+
+
+@corebaba
+conf t
+	int g0/1
+	  ip ospf network point-to-point
+end
+
+
+
+Route Redistribution
+
+@cbaba
+conf t
+	router ospf 1
+	 redistribute eirgp 100 subnets
+	exit
+	router eigrp 100
+	 redistribute ospf 1 metric 1000000 10 255 1 1500
+	end
+
+
+@edge
+conf t
+	router ospf 1
+	 network 200.0.0.0 0.0.0.255 area 0
+	end
+
+
+
+youporn.com 66.254.114.79
+pornhub.com
+redtube.com
+faketaxi.com
+bangbros.com
+bangbus.com
+pinayflix.com
+xhamster.com
+iyottube.com
+
+
+@UTM-PH
+config t
+ no ip access-list standard NOPORNFAP
+ ip access-list standard NOPORNFAP
+  deny 66.25.114.0  0.0.0.255
+  deny 104.21.0.0  0.0.255.255
+  deny 104.18.147.0  0.0.255.255
+  deny 208.77.20.35  0.0.0.0
+  permit any
+ int gi 1
+  ip access-group NOPORNFAP in
+  end
+wr
+
+
+config t
+int gi 1
+ no ip access-group NOPORNFAP in
+  end
+wr
+
+
+
+ping www.dlsu.edu.ph 172.66.161.0 0.0.0.255
+ping www.ccp.edu.ph 50.6.160.0 0.0.0.255    
+ping www.feu.edu.ph 184.168.125.0 0.0.0.255
+ping  www.ue.edu.ph 155.137.92.0 0.0.0.255
+ping  www.ccdisorsogon.edu.ph 66.29.146.0 0.0.0.255
+
+
+config t
+ no ip access-list standard NOPORNFAP
+ ip access-list standard NOPORNFAP
+	deny 172.66.161.0 0.0.0.255
+	deny 50.6.160.0 0.0.0.255    
+	deny 184.168.125.0 0.0.0.255
+	deny 155.137.92.0 0.0.0.255
+	deny 66.29.146.0 0.0.0.255
+  permit any
+ int gi 1
+  ip access-group NOPORNFAP in
+  end
+wr
+
+
+conf t
+ hostname UTM-PH
+ enable secret pass
+ service password-encryption
+ no logging console
+ no ip domain lookup
+ username admin privilege 15 secret pass
+ ip http server
+ ip http secure-server
+ ip http authentication local
+ line vty 0 24
+  password pass
+  login local
+  exec-timeout 0 0
+  transport input all
+ int g1
+  ip add 208.8.8.11 255.255.255.0
+  no shut
+ int g2
+  ip add 192.168.102.11 255.255.255.0
+  no shut
+ int g3
+  ip add 10.10.10.11 255.255.255.0
+  no shut
+ ip route 0.0.0.0 0.0.0.0 208.8.8.2
+ ip name-server 8.8.8.8 
+ ip domain lookup
+ end
+wr
+
+------------------------
+
+conf t
+ no ip access-list extended FWP1
+ ip access-list extended FWP1
+ permit tcp Any host www.web310.com eq 80 log
+ permit tcp Any host www.web310.com eq 443 log
+ permit icmp Any host www.web310.com log
+ permit tcp Any host www.web311.com eq 53 log
+ permit tcp Any host www.web311.com eq 443 log
+ permit tcp Any host www.web311.com eq 22 log
+ Int gi 3
+  no ip access-group FWP1 in
+  end
+
+
+conf t
+ no ip access-list extended FWP2
+ ip access-list extended FWP2
+ permit tcp Any host www.web310.com eq 22 log
+ permit tcp Any host www.web310.com eq 53 log
+ permit tcp Any host www.web310.com eq 20 log
+ permit tcp Any host www.web310.com eq 21 log
+ permit tcp Any host www.web310.com eq 3306 log
+ permit tcp Any host www.web311.com eq 143 log
+ permit tcp Any host www.web311.com eq 25 log
+ permit icmp Any host www.web311.com log
+ permit tcp Any host www.web311.com eq 13 log
+ Int gi 3
+  ip access-group FWP2 in
+  end
+
+=--------------------===
+end
+clear ip nat translations *
+conf t
+ no ip nat inside source static 192.168.103.21 208.8.8.51
+ no ip nat inside source static 192.168.103.22 208.8.8.52
+ end
+show ip nat translations
+
+---------------------------------------
+config t
+IP Nat inside source static tcp 192.168.103.23 22 208.8.8.101 7029
+end
+show ip nat translation
